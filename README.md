@@ -44,7 +44,172 @@ $ yarn run start:dev
 $ yarn run start:prod
 ```
 
+## Docker
+
+### Prerequisites
+
+- Docker installed on your machine
+- Docker Compose installed
+
+### Development with Docker
+
+```bash
+# Build and start the development container
+$ docker-compose --profile development up
+
+# Run in detached mode
+$ docker-compose --profile development up -d
+
+# View logs
+$ docker-compose logs -f
+
+# Stop containers
+$ docker-compose down
+```
+
+The development setup includes:
+- Hot reload enabled (changes to `src/` are automatically reflected)
+- Port 3000 exposed to your host machine
+- Volume mounts for source code
+
+### Production with Docker
+
+```bash
+# Build and start the production container
+$ docker-compose --profile production up -d
+
+# View logs
+$ docker-compose logs -f app-prod
+
+# Stop containers
+$ docker-compose down
+```
+
+### Building Docker Image Manually
+
+```bash
+# Build development image
+$ docker build --target development -t ellty-be:dev .
+
+# Build production image
+$ docker build --target production -t ellty-be:prod .
+
+# Run production image
+$ docker run -p 3000:3000 ellty-be:prod
+```
+
+### Environment Variables
+
+Create a `.env` file in the root directory to configure environment variables:
+
+```env
+NODE_ENV=development
+PORT=3000
+# Add other environment variables as needed
+```
+
+### Useful Docker Commands
+
+```bash
+# Rebuild containers after dependency changes
+$ docker-compose build
+
+# Remove all containers and volumes
+$ docker-compose down -v
+
+# Execute commands inside the container
+$ docker-compose exec app sh
+
+# View container status
+$ docker-compose ps
+```
+
+## MongoDB
+
+### Connection
+
+MongoDB is included in the Docker Compose setup and automatically connects when you start the application.
+
+**Connection Details:**
+- Host: `mongodb` (in Docker) or `localhost` (local)
+- Port: `27017`
+- Database: `ellty`
+- Username: `admin`
+- Password: `password`
+
+Configure via environment variables in `.env`:
+```env
+MONGODB_URI=mongodb://admin:password@mongodb:27017
+MONGODB_DATABASE=ellty
+```
+
+### Example API Endpoints
+
+The Users module demonstrates CRUD operations:
+
+```bash
+# Create a user
+curl -X POST http://localhost:3000/users \
+  -H "Content-Type: application/json" \
+  -d '{"name":"John Doe","email":"john@example.com","age":30}'
+
+# Get all users
+curl http://localhost:3000/users
+
+# Get user by ID
+curl http://localhost:3000/users/{id}
+
+# Update user
+curl -X PATCH http://localhost:3000/users/{id} \
+  -H "Content-Type: application/json" \
+  -d '{"age":31}'
+
+# Delete user
+curl -X DELETE http://localhost:3000/users/{id}
+```
+
+### Creating New Schemas
+
+Follow the Users module pattern:
+
+1. **Create Schema** (`src/module-name/schemas/entity.schema.ts`):
+   ```typescript
+   import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+   import { HydratedDocument } from 'mongoose';
+
+   export type EntityDocument = HydratedDocument<Entity>;
+
+   @Schema({ timestamps: true })
+   export class Entity {
+     @Prop({ required: true })
+     name: string;
+   }
+
+   export const EntitySchema = SchemaFactory.createForClass(Entity);
+   ```
+
+2. **Create DTOs** (`src/module-name/dto/`):
+   - `create-entity.dto.ts`
+   - `update-entity.dto.ts`
+
+3. **Create Service** with `@InjectModel(Entity.name)`
+
+4. **Register in Module**:
+   ```typescript
+   MongooseModule.forFeature([{ name: Entity.name, schema: EntitySchema }])
+   ```
+
+### Best Practices
+
+- Use `@Prop()` decorators for schema definition
+- Enable timestamps with `{ timestamps: true }`
+- Add indexes for frequently queried fields
+- Use DTOs for validation
+- Handle errors with NestJS exceptions
+- Export services for reusability
+
 ## Run tests
+
 
 ```bash
 # unit tests
